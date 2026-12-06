@@ -813,8 +813,9 @@ export const pieToolPageConfig = {
 
 export const boxPlotToolPageConfig = {
   definitionLink: {
-    before: 'To compare group means with standard deviation or standard error, use the ',
-    href: '/error-bar-graph-maker/', label: 'Error Bar Graph Maker', after: '.',
+    before: 'You can also ',
+    href: '/error-bar-graph-maker/', label: 'plot group means with error bars',
+    after: ' to compare standard deviation or standard error across groups.',
   },
   exampleImage: {
     src: '/images/examples/box-plot-maker.svg',
