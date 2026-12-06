@@ -91,7 +91,7 @@ def main():
     missing = [route for route in routes if not html_path(route).is_file()]
     if missing:
         raise SystemExit('Cannot audit built HTML; build is missing these pages: ' + ', '.join(missing))
-    assert len(routes) == 21 and len(tools) == 15
+    assert len(routes) == 22 and len(tools) == 16
     errors, rows, docs = [], [], {}
 
     def check(condition, message):
@@ -192,7 +192,7 @@ def main():
             check([item.get('position') for item in items] == list(range(1, len(items) + 1)), f'{route}: breadcrumb positions incorrect')
         if route == '/tools/':
             items = by_type.get('ItemList', {}).get('itemListElement', [])
-            check(len(items) == 15 and {item.get('url') for item in items} == {ORIGIN + tool for tool in tools}, '/tools/: ItemList misses tools')
+            check(len(items) == 16 and {item.get('url') for item in items} == {ORIGIN + tool for tool in tools}, '/tools/: ItemList misses tools')
             visible_links = {(a.text().strip(), ORIGIN + a.attrs.get('href', '')) for a in doc.find('a')}
             check(all((item.get('name'), item.get('url')) in visible_links for item in items), '/tools/: ItemList names differ from visible content')
 

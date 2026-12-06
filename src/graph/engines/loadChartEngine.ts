@@ -1,6 +1,7 @@
 import { use } from 'echarts/core';
-export type ChartEngine = 'bar' | 'line' | 'pie' | 'radar' | 'tree' | 'boxplot' | 'scatter' | 'xy';
+export type ChartEngine = 'errorbar' | 'bar' | 'line' | 'pie' | 'radar' | 'tree' | 'boxplot' | 'scatter' | 'xy';
 const loaders = {
+  errorbar: () => import('./errorbar'),
   bar: () => import('./bar'), line: () => import('./line'), pie: () => import('./pie'),
   radar: () => import('./radar'), tree: () => import('./tree'), boxplot: () => import('./boxplot'),
   scatter: () => import('./scatter'), xy: () => import('./xy'),

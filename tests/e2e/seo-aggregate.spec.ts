@@ -16,15 +16,16 @@ async function readSnapshots(testInfo: TestInfo) {
   const files = await readdir(directory);
   const snapshots: Snapshot[] = await Promise.all(files.map(async file => JSON.parse(await readFile(join(directory, file), 'utf8'))));
   expect(snapshots.map(snapshot => snapshot.route).sort()).toEqual([...allLinkedRoutes].sort());
+  expect(snapshots).toHaveLength(22);
   return snapshots;
 }
 
 // Project dependency ensures every route was freshly hydrated in this invocation.
-test('all 19 hydrated indexable pages have unique titles, descriptions and H1s', async () => {
+test('all 20 hydrated indexable pages have unique titles, descriptions and H1s', async () => {
   const testInfo = test.info();
   const snapshots = (await readSnapshots(testInfo)).filter(snapshot => snapshot.metadata);
   expect(snapshots.map(snapshot => snapshot.route).sort()).toEqual([...indexableRoutes].sort());
-  expect(snapshots).toHaveLength(19);
+  expect(snapshots).toHaveLength(20);
   const titles = new Set<string>();
   const descriptions = new Set<string>();
   const h1Texts = new Set<string>();

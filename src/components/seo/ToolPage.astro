@@ -118,6 +118,7 @@ const webpageSchema = config.connectedSchema ? {
         <div class="min-w-0 max-w-3xl">
           <h2 class="section-heading" id="definition-heading">{config.sectionHeadings.definition}</h2>
           {config.definition.map((paragraph) => <p class="text-text-muted mt-4 leading-7">{paragraph}</p>)}
+          {config.definitionLink && <p class="text-text-muted mt-4 leading-7">{config.definitionLink.before}<a class="text-brand underline" href={config.definitionLink.href}>{config.definitionLink.label}</a>{config.definitionLink.after}</p>}
           {config.editor.graphType === 'scatter' && <ScatterWorkedExample rows={config.example.rows} />}
         </div>
         <div aria-labelledby="example-heading" class="min-w-0 border-border bg-surface rounded-lg border p-5 shadow-sm">

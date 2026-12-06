@@ -207,3 +207,11 @@ Accepted: Zeeshan approved the scope in chat on 17 November 2026. Publish origin
 **Status:** Accepted (owner approval, 18 November 2026).
 
 CI fails for any high or critical npm advisory unless its GHSA ID appears in the reviewed `.audit-allowlist.json` file. Each entry includes an ID, a site-specific reason, and a UTC expiry date no more than 60 days out. An expired or invalid entry fails CI. The full npm audit report remains in the workflow logs. Review exceptions in the PR before merging.
+
+## DEC-040 — Consolidate error bar and standard deviation graph intent
+
+**Status:** Accepted (Zeeshan approved the scope in chat on 6 December 2026).
+
+**Decision:** Serve error-bar and standard-deviation-graph queries on `/error-bar-graph-maker/`. Use the shared editor for summary and raw data, with bar or point means and vertical whiskers. Summary mode accepts SD, SE, custom errors and SD-to-SE conversion with sample size. Raw data reports the count, mean, sample SD and SE. Schema-v1 projects preserve both tables and use raw mode when the input mode is missing.
+
+**Reason:** Both intents use the same workflow of plotting a mean ± spread per group. Owner-provided Semrush US estimates were 260 searches/month (KD 1) for “bar graph maker with error bars,” 210 (KD 8) for “graph maker with error bars,” 110 (KD 5) for “standard deviation graph maker,” and 90 (KD 14) for “make a standard deviation graph.”

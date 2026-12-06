@@ -18,13 +18,14 @@ registerHooks({
 });
 
 const configs = await import('../src/content/toolPages.ts');
-const { graphTools } = await import('../src/content/graphTools.ts');
+const { editorGraphTools, graphTools } = await import('../src/content/graphTools.ts');
 const { detectDataShape } = await import('../src/graph/transforms/dataInterpretation.ts');
 const { calculateBoxPlotStatistics } = await import('../src/graph/statistics/boxPlot.ts');
 const { breadcrumbSchema, toolBreadcrumbs } = await import('../src/content/seo.ts');
-assert.equal(graphTools.length, 12);
-assert.equal(new Set(graphTools.map((tool) => tool.icon)).size, 12);
-assert.equal(new Set(graphTools.map((tool) => tool.slug)).size, 12);
+assert.equal(editorGraphTools.length, 12);
+assert.equal(graphTools.length, 13);
+assert.equal(new Set(graphTools.map((tool) => tool.icon)).size, 13);
+assert.equal(new Set(graphTools.map((tool) => tool.slug)).size, 13);
 const rows = [];
 for (const config of Object.values(configs)) {
   assert.ok(config.title.length <= 60, config.canonical);

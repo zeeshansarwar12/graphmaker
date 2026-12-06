@@ -15,6 +15,10 @@ export interface GraphSettings {
   histogramBinCount: number | null;
   histogramSeriesColumnId: string | null;
   orientation: GraphOrientation;
+  errorBarInputMode?: 'raw' | 'summary';
+  errorBarKind?: import('../statistics/errorBars').ErrorKind;
+  errorBarRawKind?: 'sd' | 'se';
+  errorBarStyle?: import('../statistics/errorBars').ErrorBarStyle;
   boxPlotInputMode?: 'raw' | 'summary';
   barLayout?: 'grouped' | 'stacked';
   pieSeriesColumnId: string | null;

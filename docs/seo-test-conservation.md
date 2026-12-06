@@ -22,3 +22,7 @@ CI inspection found artifact QA invokes Playwright without a retry override, unl
 ## 17 November 2026 — DEC-037
 
 The approved consumer and producer surplus guide adds exactly one route. The fixed hydrated metadata count increases from 18 to 19, and the fixed linked-page inventory from 20 to 21. The sitemap and link checks include the guide, while the tools count, editor selector, and nonindexable inventories remain intact. The guide uses the same SEO snapshot assertions with its own expected social image and alt text.
+
+## 6 December 2026 — DEC-040
+
+The new tool adds one indexable route and one catalog tool. Hydrated metadata moves from 19 to 20 and linked-page inventory from 21 to 22. Sitemap entries move from 19 to 20. Built HTML inventory moves from 21 to 22, and the tool inventory and directory ItemList move from 15 to 16. Route-driven hero coverage moves from 16 to 17, related-tool/schema coverage from 15 to 16, and footer/selector coverage from 21 to 22. The primary catalog grows from 12 to 13 entries. The homepage and specialist selector each retain 12 choices. Existing checks, budgets and zero retries are preserved.

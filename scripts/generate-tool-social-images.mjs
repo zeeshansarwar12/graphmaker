@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { URL } from 'node:url';
+import { argv } from 'node:process';
 import { surplusSocialImage } from '../src/content/guides/surplusExamples.ts';
 import { allGraphTools } from '../src/content/graphTools.ts';
 import { escapeXml } from './svg-helpers.mjs';
@@ -35,6 +36,8 @@ const bars = (xs, heights, w) =>
   xs.map((x, i) => rect(x, 252 - heights[i], w, heights[i])).join('');
 
 const glyphs = {
+  'error-bar-graph-maker': axes + bars([61, 169], [104, 147], 64)
+    + path('M93 108V188 M78 108H108 M78 188H108 M201 73V137 M186 73H216 M186 137H216', ink, 5),
   bar: axes + bars([45, 105, 165, 225], [90, 150, 112, 196], 38),
   line: axes + path('M42 211L92 161L148 177L204 90L258 57') + dots([[42, 211], [92, 161], [148, 177], [204, 90], [258, 57]]),
   pie: dot(150, 145, blue, 109)
@@ -98,7 +101,10 @@ function cardSvg(tool) {
 }
 
 await mkdir(output, { recursive: true });
-for (const tool of allGraphTools) {
+const selectedSlug = argv[2];
+const selectedTools = selectedSlug ? allGraphTools.filter(tool => tool.slug === selectedSlug) : allGraphTools;
+if (!selectedTools.length) throw new Error(`Unknown tool: ${selectedSlug}`);
+for (const tool of selectedTools) {
   const file = new URL(`${tool.slug}.png`, output);
   const png = await sharp(Buffer.from(cardSvg(tool))).png({ palette: true }).toBuffer();
   const metadata = await sharp(png).metadata();
@@ -107,7 +113,9 @@ for (const tool of allGraphTools) {
   }
   await writeFile(file, png);
 }
-const guideFile = new URL(`../public${surplusSocialImage}`, import.meta.url);
-await mkdir(new URL('.', guideFile), { recursive: true });
-const guideCard = cardSvg({ name: 'Surplus', lines: ['Consumer and', 'Producer Surplus'], type: 'surplus' });
-await writeFile(guideFile, await sharp(Buffer.from(guideCard)).png({ palette: true }).toBuffer());
+if (!selectedSlug) {
+  const guideFile = new URL(`../public${surplusSocialImage}`, import.meta.url);
+  await mkdir(new URL('.', guideFile), { recursive: true });
+  const guideCard = cardSvg({ name: 'Surplus', lines: ['Consumer and', 'Producer Surplus'], type: 'surplus' });
+  await writeFile(guideFile, await sharp(Buffer.from(guideCard)).png({ palette: true }).toBuffer());
+}

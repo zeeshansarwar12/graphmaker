@@ -1,3 +1,4 @@
+import { createErrorBarSamples } from '../graph/statistics/errorBars';
 import { createTreeSampleData } from '../graph/transforms/tree';
 import type { GraphEditorConfig } from '../graph/configs/editor';
 
@@ -42,6 +43,7 @@ export interface ToolPageConfig {
     title: string;
   };
   definition: string[];
+  definitionLink?: { before: string; href: string; label: string; after: string };
   editor: GraphEditorConfig;
   example: {
     caption: string;
@@ -480,6 +482,10 @@ export const scatterToolPageConfig = {
 } satisfies ToolPageConfig;
 
 export const barToolPageConfig = {
+  definitionLink: {
+    before: 'If your bars compare means, use the ', href: '/error-bar-graph-maker/',
+    label: 'Error Bar Graph Maker', after: ' to show how much the observations vary.',
+  },
   connectedSchema: true,
   alternateName: ['Bar Chart Maker'],
   canonical: '/bar-graph-maker/',
@@ -806,6 +812,10 @@ export const pieToolPageConfig = {
 } satisfies ToolPageConfig;
 
 export const boxPlotToolPageConfig = {
+  definitionLink: {
+    before: 'To compare group means with standard deviation or standard error, use the ',
+    href: '/error-bar-graph-maker/', label: 'Error Bar Graph Maker', after: '.',
+  },
   exampleImage: {
     src: '/images/examples/box-plot-maker.svg',
     alt: 'Box plots of test scores for Class A and Class B. The medians are 80.5 and 83, with no outliers in either class.',
@@ -1450,4 +1460,85 @@ export const treeToolPageConfig = {
     { name: 'Radar Chart Maker', description: 'Compare several numeric metrics across profiles.', href: '/radar-chart-maker/' },
   ],
   sectionHeadings: { howTo: 'How to create a tree diagram', definition: 'What is a tree diagram?', example: 'Tree diagram example: project structure', features: 'Tree diagram generator features', faq: 'Tree diagram questions', faqIntro: 'Parent–child relationships, imports, downloads, and supported limits.' },
+} satisfies ToolPageConfig;
+
+const errorBarSampleData = createErrorBarSamples().raw;
+export const errorBarToolPageConfig = {
+  canonical: '/error-bar-graph-maker/',
+  slug: '/error-bar-graph-maker/',
+  h1: 'Error Bar Graph Maker',
+  title: 'Error Bar Graph Maker for Standard Deviation and SE',
+  metaDescription: 'Make an error bar graph from raw observations or group means. Plot standard deviation, standard error, or custom whiskers on bars or points.',
+  intro: 'Compare group means with standard deviation, standard error, or custom error bars.',
+  editor: {
+    graphType: 'bar',
+    slug: '/error-bar-graph-maker/',
+    initialSettings: {
+      errorBarInputMode: 'summary',
+      title: 'Group Means',
+      xAxisTitle: 'Group',
+      yAxisTitle: 'Value',
+      showLegend: false,
+    },
+    sampleData: errorBarSampleData,
+  },
+  howTo: [
+    { title: 'Enter your groups', description: 'Use Summary for group names, means, and errors. In Raw data, give each group its own column.' },
+    { title: 'Choose the error bars', description: 'Select SD or SE. Summary mode also accepts custom errors and can convert SD to SE given the sample size.' },
+    { title: 'Choose a style and export', description: 'Show means as bars or points, then download the graph as PNG or SVG.' },
+  ],
+  definition: [
+    'An error bar draws a whisker below and above a plotted value. Each bar or point here marks a group mean. The whisker endpoints are the mean minus the lower error and the mean plus the upper error.',
+    'Label the whiskers with the statistic you use so readers know how to interpret them.',
+  ],
+  exampleImage: {
+    src: '/images/examples/error-bar-graph-maker.svg',
+    alt: 'Bar chart comparing group means of 5 and 6, with sample standard deviation whiskers of 2.14 and 1.69 respectively.',
+  },
+  example: {
+    caption: 'Each column is a group. The worked calculation below uses the Group A observations.',
+    headers: errorBarSampleData.columns.map(column => column.name),
+    rows: errorBarSampleData.rows.map(row => row.cells),
+    walkthrough: {
+      title: 'Calculate the mean, sample SD, and SE',
+      steps: [
+        'Add the eight values 2, 4, 4, 4, 5, 5, 7, 9. Their sum is 40, so the mean is 40 ÷ 8 = 5.',
+        'Subtract 5 from each value and square the differences. The squared differences sum to 32. Divide by n − 1 and take the square root to get sample SD = √(32 ÷ 7) ≈ 2.1381.',
+        'Divide the sample SD by √8 to get SE ≈ 0.7559. The whiskers extend this distance above and below the mean when you select SE.',
+      ],
+      action: 'Try the example in the editor',
+    },
+  },
+  comparison: {
+    title: 'SD vs SE: which error bar to use',
+    intro: 'Choose based on the question your graph should answer.',
+    first: { title: 'Standard deviation (SD)', body: 'Use SD to show how spread out the observations are within a group. Two groups can have the same mean and different SDs.' },
+    second: { title: 'Standard error (SE)', body: 'Use SE to show the precision of an estimated mean. At the same SD, a larger sample gives a smaller SE because SE = SD ÷ √n.' },
+  },
+  features: [
+    { title: 'Summary or raw data', description: 'Switch between your two tables without losing edits.' },
+    { title: 'Sample statistics', description: 'See the count, mean, sample SD, and SE under the chart in Raw data mode.' },
+    { title: 'Custom whiskers', description: 'Set separate lower and upper distances for asymmetric errors.' },
+  ],
+  faqs: [
+    { question: 'How do I make a standard deviation graph?', answer: 'Enter observations by group in Raw data and choose SD, or enter the mean and SD per group in Summary. Download the plotted means and whiskers.' },
+    { question: 'Should I use SD or SE?', answer: 'Use SD for observation spread and SE for the precision of the estimated mean. Name the statistic in the graph or its caption.' },
+    { question: 'What do overlapping error bars tell me?', answer: 'Overlap shows that the drawn intervals share values. The interpretation depends on how the intervals were calculated. SD or SE overlap alone cannot establish statistical significance. Use a test suited to your study design.' },
+    { question: 'Can I make error bars from the mean and SD only?', answer: 'Yes. In Summary, enter the group name, mean, and SD. To convert that SD to SE, also enter the sample size n.' },
+  ],
+  relatedTools: [
+    { name: 'Bar Graph Maker', href: '/bar-graph-maker/', description: 'Compare category values directly.' },
+    { name: 'Box Plot Maker', href: '/box-plot-maker/', description: 'Show median, quartiles, and potential outliers.' },
+    { name: 'Scatter Plot Maker', href: '/scatter-plot-maker/', description: 'Inspect the relationship between paired values.' },
+    { name: 'Dot Plot Maker', href: '/dot-plot-maker/', description: 'See individual values and repeated observations.' },
+    { name: 'Histogram Maker', href: '/histogram-maker/', description: 'Study the shape of a distribution by binning values.' },
+  ],
+  sectionHeadings: {
+    definition: 'What do error bars show?',
+    example: 'Worked error bar example',
+    faq: 'Error bar graph questions',
+    faqIntro: 'How to choose and interpret error bars.',
+    features: 'Error bar graph maker features',
+    howTo: 'How to make an error bar graph',
+  },
 } satisfies ToolPageConfig;
