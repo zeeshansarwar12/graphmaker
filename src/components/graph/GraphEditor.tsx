@@ -11,7 +11,9 @@ import { xyColumns, xyLabels } from '../../graph/transforms/xy';
 import { coordinatePlane, cartesianError } from '../../graph/configs/cartesian';
 import type { CartesianSettings } from '../../graph/configs/cartesian';
 import { addColumn, addRow, updateCell } from '../../graph/transforms/tabularData';
-import { graphTools } from '../../content/graphTools';
+import { ErrorBarControls, ErrorBarResults } from './ErrorBarControls';
+import { createErrorBarSamples, errorBarTable, errorSummaryHeaders, rawErrorBars, summaryErrorBars, visibleErrorSummary } from '../../graph/statistics/errorBars';
+import { editorGraphTools as graphTools } from '../../content/graphTools';
 import type { ChangeEvent, ReactNode } from 'react';
 
 import {
@@ -65,6 +67,8 @@ import { DataGrid } from './DataGrid';
 import { GraphCanvas } from './GraphCanvas';
 import type { GraphCanvasHandle } from './GraphCanvas';
 
+const emptyErrorSummary = errorBarTable(errorSummaryHeaders, [errorSummaryHeaders.map(() => '')], true);
+const sampleErrorSummary = createErrorBarSamples().summary;
 const emptyBoxSummary = boxSummaryTable();
 const BarTemplateControls = lazy(() => import('./BarTemplateControls'));
 const SupplyDemandResults = lazy(() => import('./SupplyDemandResults'));
@@ -108,6 +112,10 @@ export function GraphEditor({ config }: GraphEditorProps) {
   const tableBackupRef = useRef<GraphProject['tableBackup']>(undefined);
   const createdAtRef = useRef(new Date().toISOString());
   const [data, setData] = useState(() => createConfiguredData(config));
+  const isErrorBarPage = config.slug === '/error-bar-graph-maker/';
+  const [errorSummaryData, setErrorSummaryData] = useState<TabularData | undefined>(
+    () => isErrorBarPage ? sampleErrorSummary : undefined,
+  );
   const isBoxPlotPage = config.slug === '/box-plot-maker/';
   const [boxSummaryData, setBoxSummaryData] = useState<TabularData>();
   const isTreePage=config.graphType==='tree';
@@ -150,13 +158,29 @@ export function GraphEditor({ config }: GraphEditorProps) {
   const [storageError, setStorageError] = useState<string | null>(null);
   const [projectNotice, setProjectNotice] = useState<string | null>(null);
   const [selectedChartType, setSelectedChartType] = useState<RenderedChartType>(config.graphType);
-  const [savedState, setSavedState] = useState<{ data: TabularData; boxSummaryData?: TabularData; settings: ReturnType<typeof createConfiguredSettings>; chartType: RenderedChartType } | null>(null);
+  const [savedState, setSavedState] = useState<{ data: TabularData; boxSummaryData?: TabularData; errorSummaryData?: TabularData; settings: ReturnType<typeof createConfiguredSettings>; chartType: RenderedChartType } | null>(null);
   const [saveStatus, setSaveStatus] = useState<'checking' | 'error' | 'saved' | 'saving'>('checking');
   const [settings, dispatchSettings] = useReducer(
     graphSettingsReducer,
     config,
     createConfiguredSettings,
   );
+
+  const isErrorBar = isErrorBarPage && selectedChartType === 'bar';
+  const isErrorSummary = isErrorBar && settings.errorBarInputMode === 'summary';
+  const errorSummary = errorSummaryData ?? emptyErrorSummary;
+  const summaryErrorsAndGroups = useMemo(
+    () => summaryErrorBars(errorSummary, settings.errorBarKind ?? 'sd'),
+    [errorSummary, settings.errorBarKind],
+  );
+  const rawErrorsAndGroups = useMemo(
+    () => isErrorBar && !isErrorSummary ? rawErrorBars(data, settings.errorBarRawKind ?? 'sd') : { groups: [], errors: [] },
+    [data, isErrorBar, isErrorSummary, settings.errorBarRawKind],
+  );
+  const errorBars = useMemo(() => isErrorBar ? {
+    groups: isErrorSummary ? summaryErrorsAndGroups.groups : rawErrorsAndGroups.groups,
+    invalid: isErrorSummary ? summaryErrorsAndGroups.rowErrors.size > 0 : rawErrorsAndGroups.errors.length > 0,
+  } : undefined, [isErrorBar, isErrorSummary, summaryErrorsAndGroups, rawErrorsAndGroups]);
 
   const isSummaryMode = isBoxPlotPage && selectedChartType === 'boxplot' && settings.boxPlotInputMode === 'summary';
   const summaryTable = boxSummaryData ?? emptyBoxSummary;
@@ -315,7 +339,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
     ? 'Scatter plot'
     : `${interpretation.recommendation} chart`;
   const hasUsableScatterColumns = scatterData.xColumnIndex !== null && scatterData.yColumnIndex !== null;
-  const suppressRecommendation = isSummaryMode || selectedChartType === 'tree' || selectedChartType === 'equation' || (selectedChartType === 'xy' && hasUsableScatterColumns)
+  const suppressRecommendation = isErrorBar || isSummaryMode || selectedChartType === 'tree' || selectedChartType === 'equation' || (selectedChartType === 'xy' && hasUsableScatterColumns)
     || (selectedChartType === 'scatter' && hasUsableScatterColumns)
     || (selectedChartType === 'dotplot' && dotPlotData.isCompatible)
     || (selectedChartType === 'supplydemand' && supplyDemandData.isCompatible)
@@ -465,11 +489,12 @@ export function GraphEditor({ config }: GraphEditorProps) {
         if (cancelled) return;
 
         const storedProjectMatchesPage = stored.status === 'ready'
-          && (config.slug === '/' || stored.project.graphType === config.graphType || (isBoxPlotPage && !!stored.project.boxSummaryData) || (stored.project.graphType === 'equation' && !!stored.project.tableBackup));
+          && (config.slug === '/' || isErrorBarPage || stored.project.graphType === config.graphType || (isBoxPlotPage && !!stored.project.boxSummaryData) || (stored.project.graphType === 'equation' && !!stored.project.tableBackup));
 
         if (storedProjectMatchesPage) {
           tableBackupRef.current = stored.project.tableBackup;
           if (isBoxPlotPage) setBoxSummaryData(stored.project.boxSummaryData);
+          if (isErrorBarPage) setErrorSummaryData(stored.project.errorSummaryData);
           setData(stored.project.data);
           dispatchSettings({ type: 'replace-settings', value: stored.project.settings });
           setSelectedChartType(stored.project.graphType);
@@ -506,14 +531,14 @@ export function GraphEditor({ config }: GraphEditorProps) {
     return () => {
       cancelled = true;
     };
-  }, [config,isTreePage,isSupplyPage,isBarPage,isBoxPlotPage]);
+  }, [config,isTreePage,isSupplyPage,isBarPage,isBoxPlotPage,isErrorBarPage]);
 
   useEffect(() => {
     if (!isProjectReady || !isStorageAvailable) return;
 
     const timer = window.setTimeout(() => {
       setSaveStatus('saving');
-      const project = createProjectSnapshot({tableBackup:tableBackupRef.current, boxSummaryData,
+      const project = createProjectSnapshot({tableBackup:tableBackupRef.current, boxSummaryData, errorSummaryData,
         createdAt: createdAtRef.current,
         data,
         graphType: selectedChartType,
@@ -523,7 +548,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
       void persistProject(project)
         .then(() => {
           setStorageError(null);
-          setSavedState({ data, boxSummaryData, settings, chartType: selectedChartType });
+          setSavedState({ data, boxSummaryData, errorSummaryData, settings, chartType: selectedChartType });
           setSaveStatus('saved');
         })
         .catch(() => {
@@ -534,7 +559,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
     }, 350);
 
     return () => window.clearTimeout(timer);
-  }, [config.slug, data, boxSummaryData, isProjectReady, isStorageAvailable, selectedChartType, settings,rememberTrees,persistProject]);
+  }, [config.slug, data, boxSummaryData, errorSummaryData, isProjectReady, isStorageAvailable, selectedChartType, settings,rememberTrees,persistProject]);
 
   const setEquationData = useCallback((nextData: TabularData) => { setData(nextData); }, []);
   function setCartesian(axes: CartesianSettings) { const error=cartesianError(axes); if(error) {setProjectError(error);return;} dispatchSettings({type:'replace-settings', value:{...settings,cartesian:axes}}); }
@@ -553,7 +578,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
   function updateData(nextData: TabularData, intent: 'edit' | 'replace' | 'structure' = 'edit', pastedTitle?: string) {
     setData(nextData);
     setIsSampleData(false);
-    if (selectedChartType === 'tree') return;
+    if (selectedChartType === 'tree' || isErrorBar) return;
     if (intent === 'replace') {
       const adaptiveSettings = createAdaptiveSettings(nextData, settings);
       const boxPlotLabels = selectedChartType === 'boxplot'
@@ -603,7 +628,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
   async function saveNow() {
     setSaveStatus('saving');
     try {
-      await persistProject(createProjectSnapshot({tableBackup:tableBackupRef.current, boxSummaryData,
+      await persistProject(createProjectSnapshot({tableBackup:tableBackupRef.current, boxSummaryData, errorSummaryData,
         createdAt: createdAtRef.current,
         data,
         graphType: selectedChartType,
@@ -612,7 +637,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
       setIsStorageAvailable(true);
       setStorageError(null);
       setProjectNotice(null);
-      setSavedState({ data, boxSummaryData, settings, chartType: selectedChartType });
+      setSavedState({ data, boxSummaryData, errorSummaryData, settings, chartType: selectedChartType });
       setSaveStatus('saved');
       return true;
     } catch {
@@ -636,14 +661,14 @@ export function GraphEditor({ config }: GraphEditorProps) {
 
   function exportCsv() {
     downloadTextFile(
-      serializeDatasetAsCsv(isSummaryMode ? summaryTable : data),
+      serializeDatasetAsCsv(isErrorSummary ? visibleErrorSummary(errorSummary, settings.errorBarKind ?? 'sd') : isSummaryMode ? summaryTable : data),
       createDownloadFilename(settings.title, 'csv'),
       'text/csv;charset=utf-8',
     );
   }
 
   function exportProject() {
-    const project = createProjectSnapshot({tableBackup:tableBackupRef.current, boxSummaryData,
+    const project = createProjectSnapshot({tableBackup:tableBackupRef.current, boxSummaryData, errorSummaryData,
       createdAt: createdAtRef.current,
       data,
       graphType: selectedChartType,
@@ -667,10 +692,12 @@ export function GraphEditor({ config }: GraphEditorProps) {
         setProjectError(parsed.error);
         return;
       }
-      if (isBoxPlotPage && (!isSampleData || boxSummaryData?.rows.some(row => row.cells.some(cell => cell.trim())))
+      const hasBoxSummaryEdits = isBoxPlotPage && boxSummaryData?.rows.some(row => row.cells.some(cell => cell.trim()));
+      if (((isBoxPlotPage || isErrorBarPage) && !isSampleData || hasBoxSummaryEdits)
         && !window.confirm('Replace the current project with this backup?')) return;
       tableBackupRef.current = parsed.project.tableBackup;
       if (isBoxPlotPage) setBoxSummaryData(parsed.project.boxSummaryData);
+      if (isErrorBarPage) setErrorSummaryData(parsed.project.errorSummaryData);
       setData(parsed.project.data);
       dispatchSettings({ type: 'replace-settings', value: parsed.project.settings });
       setSelectedChartType(parsed.project.graphType);
@@ -694,6 +721,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
 
     tableBackupRef.current = undefined;
     setBoxSummaryData(undefined);
+    setErrorSummaryData(isErrorBarPage ? sampleErrorSummary : undefined);
     setData(createConfiguredData(config));
     dispatchSettings({
       type: 'replace-settings',
@@ -709,7 +737,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
     setSaveStatus('saving');
   }
 
-  const currentSaveStatus = saveStatus === 'saved' && (savedState?.data !== data || savedState?.boxSummaryData !== boxSummaryData || savedState?.settings !== settings || savedState?.chartType !== selectedChartType) ? 'saving' : saveStatus;
+  const currentSaveStatus = saveStatus === 'saved' && (savedState?.data !== data || savedState?.boxSummaryData !== boxSummaryData || savedState?.errorSummaryData !== errorSummaryData || savedState?.settings !== settings || savedState?.chartType !== selectedChartType) ? 'saving' : saveStatus;
 
   return (
     <section
@@ -773,11 +801,11 @@ export function GraphEditor({ config }: GraphEditorProps) {
         <div className={`border-border flex min-w-0 flex-wrap items-end justify-between gap-3 border-b p-3 ${isBarPage ? 'bar-mobile-toolbar' : ''}`} data-specialist-toolbar>
           <div className="flex min-w-0 flex-wrap items-end gap-4">
             <p className="self-center text-sm font-semibold" aria-live="polite">
-              {selectedChartType === 'bar' && interpretation.seriesColumnIndexes.length > 1
+              {isErrorBar ? 'Error bars' : selectedChartType === 'bar' && interpretation.seriesColumnIndexes.length > 1
                 ? (settings.barLayout === 'stacked' ? 'Stacked bars' : 'Grouped bars')
                 : graphTools.find(tool => tool.type === selectedChartType)?.name}
             </p>
-            {selectedChartType === 'bar' && (
+            {selectedChartType === 'bar' && !isErrorBar && (
               <fieldset className="min-w-0 text-sm">
                 <legend className="font-semibold">Bar orientation</legend>
                 <div className="mt-1 flex flex-wrap gap-x-4">
@@ -794,7 +822,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
               </fieldset>
             )}
           </div>
-          {selectedChartType === 'bar' && <fieldset className="min-w-0 text-sm">
+          {selectedChartType === 'bar' && !isErrorBar && <fieldset className="min-w-0 text-sm">
             <legend className="font-semibold">Bar layout</legend>
             <div className="mt-1 flex flex-wrap gap-x-4">
               {(['grouped', 'stacked'] as const).map(layout => <label key={layout} className="flex min-h-11 cursor-pointer items-center gap-2">
@@ -828,6 +856,9 @@ export function GraphEditor({ config }: GraphEditorProps) {
 
       <div className={isSummaryMode ? "grid min-w-0 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : "grid min-w-0 lg:grid-cols-[2fr_3fr]"}>
         <section aria-labelledby="data-heading" className="border-border order-2 min-w-0 scroll-mt-14 border-t p-4 sm:p-5 lg:order-1 lg:border-t-0 lg:border-r" id="data-editor" ref={dataSectionRef}>
+          {isErrorBar && <ErrorBarControls settings={settings} data={errorSummary}
+            rowErrors={summaryErrorsAndGroups.rowErrors} onChange={next => { setErrorSummaryData(next); setIsSampleData(false); }}
+            onSettings={changes => dispatchSettings({ type: 'replace-settings', value: { ...settings, ...changes } })} />}
           {isBoxPlotPage && selectedChartType === 'boxplot' && <fieldset className="border-border mb-4 rounded-md border p-3" id="box-summary-example">
             <legend className="px-1 text-sm font-semibold">Box plot input mode</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -900,7 +931,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
               if(isSupplyPage)void persistProject(next).catch(()=>setStorageError('Your graphs are available for this session, but saving failed. Download project backups to keep them.'));
               return true;
             }}/></Suspense>
-            : <>{isSummaryMode ? <DataGrid key="box-summary" data={summaryTable} isSampleData={false}
+            : <>{isErrorSummary ? null : isSummaryMode ? <DataGrid key="box-summary" data={summaryTable} isSampleData={false}
               protectData fixedTable={{
                 prepareImport: prepareBoxSummaryImport,
                 hasHeader: row => boxSummaryHeaderIndexes(row).filter(index => index >= 0).length >= 2,
@@ -908,7 +939,9 @@ export function GraphEditor({ config }: GraphEditorProps) {
               }}
               headingLabel="Summary data"
               onChange={next => setBoxSummaryData(next.rows.length ? next : emptyBoxSummary)}
-            /> : <DataGrid key="raw" data={data} isSampleData={isSampleData} onChange={updateData} protectData={isBoxPlotPage} />}{selectedChartType === 'xy' && <div className="mt-3"><p className="text-sm text-text-muted">Use X followed by one or more Y columns. Optional point names appear with coordinate labels.</p>{!data.columns.some(column => column.kind === 'label') && <button className="button-secondary mt-2" onClick={addPointNames} type="button">Add point names</button>}</div>}</>}
+            /> : <DataGrid key="raw" data={data} isSampleData={isSampleData} onChange={updateData} protectData={isBoxPlotPage || isErrorBar} />}{rawErrorsAndGroups.errors.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-rose-900" aria-live="polite">
+              {rawErrorsAndGroups.errors.map(error => <li key={error}>{error}</li>)}
+            </ul>}{selectedChartType === 'xy' && <div className="mt-3"><p className="text-sm text-text-muted">Use X followed by one or more Y columns. Optional point names appear with coordinate labels.</p>{!data.columns.some(column => column.kind === 'label') && <button className="button-secondary mt-2" onClick={addPointNames} type="button">Add point names</button>}</div>}</>}
 
         </section>
 
@@ -958,6 +991,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
 
           {isCustomizeOpen && (
             <CustomizePanel
+              errorBars={isErrorBar}
               chartType={selectedChartType}
               dispatch={dispatchSettings}
               onDotPlotSeriesChange={setDotPlotSeries}
@@ -971,7 +1005,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
                 xColumnId: data.columns[scatterData.xColumnIndex!].id,
                 yColumnId: data.columns[scatterData.yColumnIndex!].id,
               } : undefined}
-              series={seriesDefinitions}
+              series={isErrorBar ? [{ name: 'Mean', columnId: 'column-2' }] : seriesDefinitions}
               settings={chartSettings}
               supplyDemandMapping={selectedChartType === 'supplydemand' ? {
                 columns: data.columns.map((column, index) => ({
@@ -991,7 +1025,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
             />
           )}
 
-          {!isSummaryMode && selectedChartType !== 'tree' && selectedChartType !== 'equation' && <section aria-label="Detected data" className="border-border bg-surface-subtle mt-3 rounded-md border px-3 py-2 text-sm">
+          {!isErrorBar && !isSummaryMode && selectedChartType !== 'tree' && selectedChartType !== 'equation' && <section aria-label="Detected data" className="border-border bg-surface-subtle mt-3 rounded-md border px-3 py-2 text-sm">
             <p className="text-text-muted flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <span><span className="text-text font-semibold">Detected:</span> {detectedRelationship}</span>
               <span aria-hidden="true">·</span>
@@ -1038,6 +1072,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
               treeFitRequest={treeFitRequest}
               chartType={selectedChartType}
               data={isSummaryMode ? summaryTable : data}
+              errorBars={errorBars}
               incompatibleAction={isSelectedChartIncompatible && recommendedRenderedType ? {
                 label: `Switch to ${interpretation.recommendation}`,
                 onClick: () => selectChartType(recommendedRenderedType),
@@ -1051,6 +1086,7 @@ export function GraphEditor({ config }: GraphEditorProps) {
             />
           </div>
 
+          {isErrorBar && !isErrorSummary && !errorBars?.invalid && <ErrorBarResults groups={rawErrorsAndGroups.groups} />}
           {isSummaryMode && <p className="text-text-muted my-3 text-sm">Whiskers show the minimum and maximum. Outliers can't be identified from a five-number summary.</p>}
           {config.graphType === 'scatter' && selectedChartType === 'scatter' && (
             <ScatterResults points={scatterData.points} skipped={scatterData.skippedRowCount} xName={scatterData.xName} yName={scatterData.yName} />

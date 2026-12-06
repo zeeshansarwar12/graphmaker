@@ -12,6 +12,8 @@ import { createEquationChartView } from '../../graph/configs/equationChart';
 import { fitCartesianGrid } from '../../graph/configs/cartesian';
 import type { CartesianSettings } from '../../graph/configs/cartesian';
 import { xyColumns } from '../../graph/transforms/xy';
+import type { ErrorBarGroup } from '../../graph/statistics/errorBars';
+import { createErrorBarChartView } from '../../graph/configs/errorBarChart';
 import { createBarChartView } from '../../graph/configs/barChart';
 import { createBoxPlotChartView } from '../../graph/configs/boxPlotChart';
 import { createDotPlotChartView } from '../../graph/configs/dotPlotChart';
@@ -38,6 +40,7 @@ interface GraphCanvasProps {
   treeFitRequest?: number;
   chartType: 'bar' | 'boxplot' | 'dotplot' | 'histogram' | 'line' | 'pie' | 'radar' | 'scatter' | 'supplydemand' | 'xy' | 'equation' | 'tree';
   data: TabularData;
+  errorBars?: { groups: ErrorBarGroup[]; invalid: boolean };
   incompatibleAction?: {
     label: string;
     onClick: () => void;
@@ -318,12 +321,13 @@ function EChart({
 }
 
 export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(function GraphCanvas(
-  { onRetryChart, treeFitRequest, chartType, data, incompatibleAction, onToggleSeries, settings, onPlotPoint, onViewportChange, onRenameTreeNode },
+  { onRetryChart, treeFitRequest, chartType, data, errorBars, incompatibleAction, onToggleSeries, settings, onPlotPoint, onViewportChange, onRenameTreeNode },
   ref,
 ) {
   const chartRef = useRef<EChartsType | null>(null);
   const view = useMemo(
-    () => chartType === 'tree' ? createTreeChartView(data, settings) : chartType === 'equation' ? createEquationChartView(data, settings) : chartType === 'line'
+    () => errorBars ? createErrorBarChartView(errorBars.groups, settings, errorBars.invalid)
+      : chartType === 'tree' ? createTreeChartView(data, settings) : chartType === 'equation' ? createEquationChartView(data, settings) : chartType === 'line'
       ? createLineChartView(data, settings)
       : chartType === 'boxplot'
         ? createBoxPlotChartView(data, settings)
@@ -342,7 +346,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       : chartType === 'xy'
         ? createXyChartView(data, settings)
         : createBarChartView(data, settings),
-    [chartType, data, settings],
+    [chartType, data, errorBars, settings],
   );
   const interpretation = useMemo(() => detectDataShape(data), [data]);
   const legendSeries = useMemo(() => {
@@ -367,7 +371,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
 
   useImperativeHandle(ref, () => ({
     async exportImage(type) {
-      try { await loadChartEngine(chartType === 'histogram' ? 'bar' : chartType === 'dotplot' ? 'scatter' : chartType === 'equation' || chartType === 'supplydemand' ? 'xy' : chartType); } catch {return null;}
+      try { await loadChartEngine(errorBars ? 'errorbar' : chartType === 'histogram' ? 'bar' : chartType === 'dotplot' ? 'scatter' : chartType === 'equation' || chartType === 'supplydemand' ? 'xy' : chartType); } catch {return null;}
       const chart = chartRef.current;
       if (!chart || view.status !== 'ready') return null;
 
@@ -394,7 +398,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
         container.remove();
       }
     },
-  }), [view,chartType]);
+  }), [view,chartType,errorBars]);
 
   if (view.status !== 'ready') {
     const isInvalid = view.status === 'invalid';
@@ -430,7 +434,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       {chartType === 'tree' && <p className="text-text-muted mb-2 text-xs">Drag the canvas to move the tree. Click a node to edit its label. Use + and − to zoom. Reset view restores size and position. Downloads include every branch.</p>}
       <EChart
         onRetryChart={onRetryChart}
-        engine={chartType === 'histogram' ? 'bar' : chartType === 'dotplot' ? 'scatter' : chartType === 'equation' || chartType === 'supplydemand' ? 'xy' : chartType}
+        engine={errorBars ? 'errorbar' : chartType === 'histogram' ? 'bar' : chartType === 'dotplot' ? 'scatter' : chartType === 'equation' || chartType === 'supplydemand' ? 'xy' : chartType}
         // ECharts retains removed tree-node graphics during updates; remount on topology changes.
         key={chartType === 'tree' ? JSON.stringify([settings.orientation, data.rows.map(row => [row.cells[0], row.cells[2]])]) : chartType}
         treeFitRequest={treeFitRequest}
@@ -451,7 +455,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
         compactInsight={chartType === 'supplydemand'}
         insight={'insight' in view && typeof view.insight === 'string' ? view.insight : undefined}
         labelInterval={labelInterval}
-        legendSeries={legendSeries}
+        legendSeries={errorBars ? [] : legendSeries}
         onToggleSeries={chartType === 'tree' || chartType === 'boxplot' || chartType === 'dotplot' || chartType === 'histogram' || chartType === 'pie' || chartType === 'supplydemand' ? undefined : onToggleSeries}
         options={view.options}
         seriesCount={view.series.length}

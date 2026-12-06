@@ -10,9 +10,8 @@ export const coreToolRoutes = [
   '/radar-chart-maker/',
 ] as const;
 
-export const specialistToolRoutes = ['/stacked-bar-graph-maker/', '/horizontal-bar-graph-maker/', '/grouped-bar-chart-maker/', '/tree-graph-maker/', '/dot-plot-maker/', '/supply-and-demand-graph-maker/'] as const;
+export const specialistToolRoutes = ['/stacked-bar-graph-maker/', '/horizontal-bar-graph-maker/', '/grouped-bar-chart-maker/', '/tree-graph-maker/', '/dot-plot-maker/', '/supply-and-demand-graph-maker/', '/error-bar-graph-maker/'] as const;
 export const toolRoutes = [...coreToolRoutes, ...specialistToolRoutes] as const;
 export const indexableRoutes = ['/', '/tools/', '/about/', '/guides/consumer-and-producer-surplus/', ...toolRoutes] as const;
 export const allLinkedRoutes = [...indexableRoutes, '/privacy/', '/terms/'] as const;
 export const productionOrigin = 'https://graphmaker.site';
-

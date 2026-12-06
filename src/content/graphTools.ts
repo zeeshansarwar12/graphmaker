@@ -16,7 +16,12 @@ const tools = [
   { name: 'Tree Diagram Maker', label: 'Tree', slug: 'tree-graph-maker', description: 'Create tree diagrams and charts from editable templates.', type: 'tree', icon: '⑂', category: 'Organize hierarchies' },
 ] as const satisfies ReadonlyArray<{ name: string; label: string; slug: string; description: string; type: GraphType; icon: string; category: string }>;
 
-export const graphTools = tools.map((tool) => ({ ...tool, href: `/${tool.slug}/` }));
+export const editorGraphTools = tools.map((tool) => ({ ...tool, href: `/${tool.slug}/` }));
+export const graphTools = [...editorGraphTools, {
+  name: 'Error Bar Graph Maker', label: 'Error bars', slug: 'error-bar-graph-maker',
+  href: '/error-bar-graph-maker/', description: 'Compare group means with standard deviation, standard error, or custom whiskers.',
+  type: 'bar', icon: '↕', category: 'Understand distributions',
+} as const];
 // Bar workflow pages share the Bar engine; do not duplicate editor type controls.
 export const barWorkflowTools = [
   { name: 'Stacked Bar Graph Maker', label: 'Stacked bar', slug: 'stacked-bar-graph-maker', href: '/stacked-bar-graph-maker/', description: 'Show component values and totals in segmented bars.', type: 'bar' as const, icon: '▥', category: 'Show composition' },

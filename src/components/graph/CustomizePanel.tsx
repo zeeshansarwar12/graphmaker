@@ -10,6 +10,7 @@ export interface CustomizableSeries {
 }
 
 interface CustomizePanelProps {
+  errorBars?: boolean;
   chartType: 'bar' | 'boxplot' | 'dotplot' | 'histogram' | 'line' | 'pie' | 'radar' | 'scatter' | 'supplydemand' | 'xy' | 'equation' | 'tree';
   dispatch: Dispatch<GraphSettingsAction>;
   onDotPlotSeriesChange?: (columnId: string) => void;
@@ -33,6 +34,7 @@ interface CustomizePanelProps {
 const fieldClassName = 'border-border focus:border-brand mt-1 min-h-10 w-full rounded-md border bg-white px-3 text-sm outline-none';
 
 export function CustomizePanel({
+  errorBars,
   chartType,
   dispatch,
   onDotPlotSeriesChange,
@@ -91,7 +93,7 @@ export function CustomizePanel({
       {chartType !== 'supplydemand' && <fieldset className="border-border mt-4 border-t pt-4">
         <legend className="sr-only">Graph visibility</legend>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
-          {chartType !== 'boxplot' && chartType !== 'dotplot' && chartType !== 'scatter' && chartType !== 'equation' && <label className="flex items-center gap-2 text-sm font-medium">
+          {!errorBars && chartType !== 'boxplot' && chartType !== 'dotplot' && chartType !== 'scatter' && chartType !== 'equation' && <label className="flex items-center gap-2 text-sm font-medium">
             <input
               checked={settings.showLegend}
               className="accent-brand h-4 w-4"
@@ -127,7 +129,7 @@ export function CustomizePanel({
             />
             Show outliers
           </label>}
-          {chartType !== 'boxplot' && chartType !== 'dotplot' && chartType !== 'scatter' && chartType !== 'equation' && <label className="flex items-center gap-2 text-sm font-medium">
+          {!errorBars && chartType !== 'boxplot' && chartType !== 'dotplot' && chartType !== 'scatter' && chartType !== 'equation' && <label className="flex items-center gap-2 text-sm font-medium">
             <input
               checked={settings.showValueLabels}
               className="accent-brand h-4 w-4"
@@ -287,7 +289,7 @@ export function CustomizePanel({
         </div>
       )}
 
-      {chartType !== 'dotplot' && chartType !== 'histogram' && chartType !== 'pie' && chartType !== 'supplydemand' && series.length > 0 && (
+      {!errorBars && chartType !== 'dotplot' && chartType !== 'histogram' && chartType !== 'pie' && chartType !== 'supplydemand' && series.length > 0 && (
         <fieldset className="border-border mt-4 border-t pt-4">
           <legend className="text-sm font-semibold">Series</legend>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
@@ -333,7 +335,7 @@ export function CustomizePanel({
         </div>
       </fieldset>}
 
-      {(chartType === 'bar' || chartType === 'boxplot') && <details className="border-border mt-4 border-t pt-4">
+      {(!errorBars && (chartType === 'bar' || chartType === 'boxplot')) && <details className="border-border mt-4 border-t pt-4">
         <summary className="text-text-muted hover:text-text cursor-pointer text-sm font-semibold">Advanced controls</summary>
         <label className="mt-4 block max-w-xs text-sm font-semibold">
           Orientation

@@ -40,7 +40,7 @@ const toolListSchema = {
             <h3 class="group-hover:text-brand mt-4 font-bold">{tool.name}</h3>
             <p class="text-text-muted mt-2 text-sm leading-6">{tool.description}</p>
           </a>
-          {tool.type === 'bar' && <nav aria-label="Bar graph makers" class="border-border mt-4 border-t pt-3">
+          {tool.slug === 'bar-graph-maker' && <nav aria-label="Bar graph makers" class="border-border mt-4 border-t pt-3">
             <p class="text-sm font-semibold">Bar graph types</p>
             <ul class="mt-2 grid gap-2 text-sm">{barWorkflowTools.map(child => <li><a class="text-brand hover:underline" href={child.href}>{child.name}</a></li>)}</ul>
           </nav>}

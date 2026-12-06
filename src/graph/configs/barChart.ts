@@ -24,7 +24,9 @@ export type BarChartView =
     summary: string;
   };
 
-export function createBarChartView(data: TabularData, settings: GraphSettings): BarChartView {
+export function createBarChartView(
+  data: TabularData, settings: GraphSettings, explicitCategories?: string[],
+): BarChartView {
   const issues = validateData(data);
   if (issues.length > 0) {
     return {
@@ -33,8 +35,15 @@ export function createBarChartView(data: TabularData, settings: GraphSettings): 
     };
   }
 
-  const { categories, interpretation, series: allSeries } = createCartesianData(data);
-  const seriesColumnIds = interpretation.seriesColumnIndexes.map((index) => data.columns[index].id);
+  const cartesian = createCartesianData(data);
+  const { interpretation } = cartesian;
+  const categories = explicitCategories ?? cartesian.categories;
+  const allSeries = explicitCategories
+    ? [{ name: data.columns[1].name, values: data.rows.map(row => Number(row.cells[1])) }]
+    : cartesian.series;
+  const seriesColumnIds = explicitCategories
+    ? [data.columns[1].id]
+    : interpretation.seriesColumnIndexes.map((index) => data.columns[index].id);
   const visibleSeriesIndexes = getVisibleSeriesIndexes(settings, seriesColumnIds);
   const series = visibleSeriesIndexes.map((index) => allSeries[index]);
 
@@ -80,7 +89,7 @@ export function createBarChartView(data: TabularData, settings: GraphSettings): 
       color: '#52627a',
       fontSize: 12,
       hideOverlap: true,
-      interval: axisLabelInterval(categories.length, interpretation.shape === 'date-series'),
+      interval: axisLabelInterval(categories.length, !explicitCategories && interpretation.shape === 'date-series'),
       overflow: 'truncate' as const,
       rotate: settings.orientation === 'vertical'
         && (categories.length > 12 || categories.some((category) => category.length > 14)) ? 35 : 0,

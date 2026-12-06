@@ -90,9 +90,10 @@
 ## Phase 2 targets
 - `/multiple-line-graph-maker/`
 - `/error-bar-graph-maker/`
-- `/standard-deviation-graph-maker/`
 - `/normal-distribution-graph-maker/`
 - `/line-of-best-fit-graph-maker/`
+
+Standard-deviation-graph intent belongs on `/error-bar-graph-maker/` (DEC-040). Use the same URL for both workflows.
 
 ## Explicitly out of V1
 - user accounts

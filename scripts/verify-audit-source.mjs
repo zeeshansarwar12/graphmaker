@@ -18,13 +18,14 @@ registerHooks({
 });
 
 const configs = await import('../src/content/toolPages.ts');
-const { graphTools } = await import('../src/content/graphTools.ts');
+const { editorGraphTools, graphTools } = await import('../src/content/graphTools.ts');
 const { detectDataShape } = await import('../src/graph/transforms/dataInterpretation.ts');
 const { calculateBoxPlotStatistics } = await import('../src/graph/statistics/boxPlot.ts');
 const { breadcrumbSchema, toolBreadcrumbs } = await import('../src/content/seo.ts');
-assert.equal(graphTools.length, 12);
-assert.equal(new Set(graphTools.map((tool) => tool.icon)).size, 12);
-assert.equal(new Set(graphTools.map((tool) => tool.slug)).size, 12);
+assert.equal(editorGraphTools.length, 12);
+assert.equal(graphTools.length, 13);
+assert.equal(new Set(graphTools.map((tool) => tool.icon)).size, 13);
+assert.equal(new Set(graphTools.map((tool) => tool.slug)).size, 13);
 const rows = [];
 for (const config of Object.values(configs)) {
   assert.ok(config.title.length <= 60, config.canonical);
@@ -57,16 +58,19 @@ for (const [route, filename, types] of [
 ]) {
   const source = readFileSync(new URL(`../src/pages/${filename}`, import.meta.url), 'utf8');
   const title = source.match(/\btitle="([^"]+)"/)[1];
-  const description = source.match(/\bdescription="([^"]+)"/)[1];
+  const description = source.match(/\bdescription="([^"]+)"/)?.[1]
+    ?? (route === '/' && /\bdescription=\{homepageDescription\}/.test(source)
+      ? source.match(/\bconst homepageDescription = '([^']+)'/)?.[1] : undefined);
+  assert.ok(description, `Missing source description for ${route}`);
   const robots = route === '/privacy/' || route === '/terms/' ? 'noindex,follow' : 'index,follow';
   assert.ok(title.length <= 60);
   if (robots === 'index,follow') assert.ok(description.length >= 70 && description.length <= 160);
   rows.unshift([route, title.length, description.length, robots, types]);
 }
-assert.equal(rows.length, 17);
+assert.equal(rows.length, 18);
 rows.sort((a, b) => a[0].localeCompare(b[0]));
 const heading = '# Source metadata inventory\n\nThese values come from source files. Canonicals, image presence, and schema types below describe the implementation; rendered HTML has not been verified. Run `python scripts/audit-built-html.py` after a successful build for actual output verification.\n\n';
 const table = '| Page | Title length | Description length | Canonical (configured) | Robots | og:image (configured) | JSON-LD types (configured) |\n|---|---:|---:|---|---|---|---|\n' + rows.map(([route, title, description, robots, types]) => `| ${route} | ${title} | ${description} | https://graphmaker.site${route} | ${robots} | yes | ${types} |`).join('\n');
 writeFileSync(new URL('../docs/audit-source-metadata.md', import.meta.url), heading + table + '\n');
 log(table);
-log('\nSupplementary source assertions passed (17 pages, sample parity, comparable line scales, catalog icons, and actual quartile results).');
+log('\nSupplementary source assertions passed (18 pages, sample parity, comparable line scales, catalog icons, and actual quartile results).');

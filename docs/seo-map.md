@@ -43,11 +43,11 @@ Do not create empty hubs just to complete a hierarchy. A hub should contain enou
 Candidates:
 - `/multiple-line-graph-maker/`
 - `/error-bar-graph-maker/`
-- `/standard-deviation-graph-maker/`
 - `/normal-distribution-graph-maker/`
 
 Line-of-best-fit, R², and regression-equation intent belongs on `/scatter-plot-maker/` (DEC-036).
 Five-number-summary and box-plot-from-summary intent belongs on `/box-plot-maker/` (DEC-038). Use the existing URL.
+Standard-deviation-graph intent belongs on `/error-bar-graph-maker/` (DEC-040). Use the same URL for both workflows.
 
 ## Later content/use cases
 Potential pages only after validation:

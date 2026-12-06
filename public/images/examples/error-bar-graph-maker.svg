@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Group means with sample standard deviation</title>
+  <desc id="desc">Group A mean is 5 with SD 2.14. Group B mean is 6 with SD 1.69.</desc>
+  <rect width="800" height="500" rx="16" fill="#f8fafc"/>
+  <g font-family="system-ui, sans-serif" fill="#10213a">
+    <text x="400" y="49" text-anchor="middle" font-size="26" font-weight="700">Group means ± sample SD</text>
+    <g fill="#52627a" font-size="19" text-anchor="end">
+      <text x="85" y="401">0</text><text x="85" y="326">2</text><text x="85" y="251">4</text>
+      <text x="85" y="176">6</text><text x="85" y="101">8</text>
+    </g>
+    <path d="M101 94H723 M101 169H723 M101 244H723 M101 319H723" stroke="#dbe3ee" stroke-width="2"/>
+    <path d="M101 86V394H723" fill="none" stroke="#94a3b8" stroke-width="2"/>
+    <rect x="200" y="206.5" width="146" height="187.5" fill="#2563eb"/>
+    <rect x="478" y="169" width="146" height="225" fill="#2563eb"/>
+    <path d="M253 126.3H293 M273 126.3V286.7 M253 286.7H293 M531 105.6H571 M551 105.6V232.4 M531 232.4H571" fill="none" stroke="#10213a" stroke-width="4"/>
+    <g font-size="21" text-anchor="middle">
+      <text x="273" y="430">Group A</text><text x="551" y="430">Group B</text>
+    </g>
+  </g>
+</svg>
