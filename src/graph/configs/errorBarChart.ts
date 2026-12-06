@@ -10,7 +10,7 @@ export function createErrorBarChartView(groups: ErrorBarGroup[], settings: Graph
 
   const data = errorBarTable(['Group', 'Mean'], groups.map(group => [group.name, String(group.mean)]), true);
   const view = createBarChartView(data, {
-    ...settings, orientation: 'vertical', barLayout: 'grouped', hiddenSeriesIds: [], showLegend: false,
+    ...settings, orientation: 'vertical', barLayout: 'grouped', hiddenSeriesIds: [], showLegend: false, showValueLabels: false,
   }, groups.map(group => group.name));
   if (view.status !== 'ready') return view;
 
