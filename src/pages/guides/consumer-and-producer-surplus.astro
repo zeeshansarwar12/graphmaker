@@ -12,14 +12,15 @@ import {
 
 const tool = '/supply-and-demand-graph-maker/';
 const h1 = 'Consumer and Producer Surplus on a Supply and Demand Graph';
-const title = 'Consumer and Producer Surplus Graph Explained | GraphMaker';
-const description = 'Learn to shade consumer and producer surplus and calculate how price ceilings, floors, and taxes change total surplus and deadweight loss.';
+const title = 'CS and PS Graph: Consumer and Producer Surplus | GraphMaker';
+const description = 'See where to shade CS, PS and DWL on a supply and demand graph. Worked examples cover equilibrium, price ceilings, price floors and taxes.';
 const breadcrumbs = [{ name: 'Home', href: '/' }, { name: 'Supply and Demand Graph Maker', href: tool }, { name: 'Consumer and Producer Surplus', href: surplusGuideRoute }];
 const base = Astro.site ?? Astro.url;
-const date = pageLastModified[surplusGuideRoute];
+const datePublished = '2026-11-17';
+const dateModified = pageLastModified[surplusGuideRoute];
 const article = {
   '@context': 'https://schema.org', '@type': 'Article', headline: h1, description,
-  datePublished: date, dateModified: date,
+  datePublished, dateModified,
   mainEntityOfPage: new URL(surplusGuideRoute, base).href,
   author: {
     '@type': 'Person',
@@ -60,6 +61,15 @@ const figureAlts = {
     <article class="mx-auto mt-8 max-w-3xl space-y-9 leading-7">
       <header>
         <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{h1}</h1>
+        <div class="mt-4 space-y-2">
+          <p>CS (consumer surplus): below demand and above the price buyers pay.</p>
+          <p>PS (producer surplus): above supply and below the price sellers receive.</p>
+          <p>DWL (deadweight loss): between the curves, from the quantity traded to the equilibrium quantity. It is zero at competitive equilibrium.</p>
+          <p>CS and PS both stop at the quantity actually traded.</p>
+        </div>
+        <nav class="mt-4" aria-label="Surplus scenarios">
+          <a href="#equilibrium">Equilibrium</a> &middot; <a href="#price-ceiling">Price ceiling</a> &middot; <a href="#price-floor">Price floor</a> &middot; <a href="#tax">Tax</a>
+        </nav>
         <p class="mt-4">A ticket buyer who was willing to pay more than the ticket price gains from the purchase. A seller who would have accepted less gains too. A surplus graph adds up those gains across a market. It also shows what changes when a price rule or tax prevents some trades.</p>
         <p class="mt-3">For background, see <a href={tool + '#equilibrium'}>how to find equilibrium</a>, <a href={tool + '#supply-quick-help'}>how to read the axes</a>, and <a href={tool + '#supply-shift-guide'}>what shifts a curve</a> in the graph maker.</p>
       </header>
@@ -71,7 +81,7 @@ const figureAlts = {
       </section>
       {surplusScenarios.map(key => {
         const result = market[key];
-        return <section>
+        return <section id={key === 'ceiling' || key === 'floor' ? `price-${key}` : key}>
           <h2>{scenarioNames[key]}</h2>
           {key === 'equilibrium' && <>
             <p>Consider a market for tickets to a school event, with price P in dollars and quantity in tickets. Suppose <strong>{equation(market)}</strong>. The highest willingness to pay is {money(market.demandPrice(0))}, and the supply curve begins at {money(market.supplyPrice(0))}.</p>
